@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#090e1a">
+  <title>GARUDA CLOUD ROBOT HUD - TEAM 23</title>
+  <style>
+    :root {
+      --bg-base: #090e1a;
+      --bg-surface: #0f172a;
+      --bg-panel: #141f33;
+      --bg-card: #0c1322;
+      --bg-ctrl: #1c2a42;
+      --border: #25344d;
+      --border-hi: #384e70;
+
+      --cyan: #38bdf8;
+      --cyan-dark: #0284c7;
+      --cyan-glow: rgba(56, 189, 248, 0.35);
+      --orange: #fb923c;
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.15);
+      --amber-border: rgba(251, 191, 36, 0.55);
+      --emerald: #4ade80;
+      --emerald-bg: rgba(74, 222, 128, 0.15);
+      --emerald-border: rgba(74, 222, 128, 0.55);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.15);
+      --red-border: rgba(248, 113, 113, 0.55);
+
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .hud-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding:
+        max(6px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(6px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+      gap: 6px;
+    }
+
+    /* ================= 1. HEADER & 5 KARTU TELEMETRI ================= */
+    .top-cluster {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hud-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.68rem, 1.25vw, 0.84rem);
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .brand-tag {
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .team-form { display: flex; align-items: center; gap: 5px; }
+    .team-input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .team-prefix {
+      padding: 4px 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      border-right: 1px solid var(--border);
+    }
+    #teamNode {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-family: ui-monospace, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      width: 82px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .hud-btn {
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: clamp(0.6rem, 1vw, 0.7rem);
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .hud-btn:active { transform: scale(0.95); }
+    .btn-connect { background: #0284c7; color: #fff; border-color: var(--cyan); }
+    .btn-connect.disconnect { background: #dc2626; border-color: var(--red); }
+    .btn-wifi-reset { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+    .btn-fs { background: var(--bg-ctrl); color: var(--cyan); border-color: rgba(56, 189, 248, 0.45); }
+
+    .header-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-badge.disconnected { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .status-badge.disconnected .status-dot { background: var(--red); }
+    .status-badge.connected { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .status-badge.connected .status-dot { background: var(--emerald); }
+
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .tele-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+    .tele-card.obj-card { border-color: rgba(251, 146, 60, 0.48); }
+    .tele-card.obj-card.hot-alert { border-color: var(--red); background: rgba(220, 38, 38, 0.25); }
+    .tele-card.fb-card { border-color: rgba(251, 191, 36, 0.45); }
+    .tele-card.fb-card.fb-sent { border-color: var(--emerald-border); background: rgba(74, 222, 128, 0.12); }
+
+    .tele-top { display: flex; justify-content: space-between; gap: 4px; }
+    .tele-label { font-size: 0.55rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+    .tele-sub { font-size: 0.55rem; color: var(--text-dim); font-weight: 700; }
+    .tele-value { font-size: clamp(0.76rem, 1.5vw, 1rem); font-weight: 800; color: var(--cyan); margin-top: 1px; }
+    .tele-value.temp-obj { color: var(--orange); }
+
+    .sd-line { display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+    .sd-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); }
+    .sd-dot.ok { background: var(--emerald); }
+    .sd-dot.err { background: var(--red); }
+    .sd-text { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); }
+    .sd-text.ok { color: var(--emerald); }
+    .sd-text.err { color: var(--red); }
+
+    .fb-actions { display: grid; grid-template-columns: 1.5fr 1fr; gap: 4px; margin-top: 2px; }
+    .btn-fb-true {
+      background: #d97706;
+      color: #fff;
+      border: 1px solid #fbbf24;
+      border-radius: 5px;
+      padding: 3px 4px;
+      font-size: 0.6rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-fb-true.active { background: #16a34a; border-color: #4ade80; }
+    .btn-fb-false {
+      background: var(--bg-ctrl);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      padding: 3px 4px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ================= 2. MAIN COCKPIT 3 KOLOM (KIRI | SERVO | KANAN) ================= */
+    .cockpit-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 7px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: clamp(7px, 1.2vh, 12px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .panel-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title { font-size: clamp(0.68rem, 1.15vw, 0.8rem); font-weight: 800; white-space: nowrap; }
+    .panel-chip {
+      font-size: 0.6rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .panel-chip.dir-moving { color: #fff; background: var(--cyan-dark); border-color: var(--cyan); }
+
+    /* TOMBOL KIRI & KANAN (SEBELAH KIRI) */
+    .steer-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      touch-action: none;
+    }
+
+    /* TOMBOL MAJU & MUNDUR (SEBELAH KANAN) */
+    .throttle-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      touch-action: none;
+    }
+
+    .drive-btn {
+      flex: 1;
+      width: 100%;
+      min-height: 44px;
+      background: linear-gradient(180deg, #243550 0%, #162236 100%);
+      color: var(--text-main);
+      border: 1px solid var(--border-hi);
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      touch-action: none;
+      box-shadow: 0 3px 0 #080f1c;
+      transition: transform 0.05s ease, background 0.08s ease;
+    }
+    .drive-btn svg {
+      width: clamp(22px, 3.6vh, 30px);
+      height: clamp(22px, 3.6vh, 30px);
+      fill: currentColor;
+      pointer-events: none;
+    }
+    .drive-btn span {
+      font-size: clamp(0.68rem, 1.25vw, 0.82rem);
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .drive-btn.active, .drive-btn:active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      transform: translateY(2px) scale(0.97);
+      box-shadow: 0 1px 0 #080f1c, 0 0 16px var(--cyan-glow);
+    }
+    .drive-btn.active span, .drive-btn:active span {
+      color: #ffffff;
+    }
+
+    /* TOMBOL EMERGENCY STOP */
+    .stop-bar-btn {
+      flex-shrink: 0;
+      width: 100%;
+      padding: clamp(7px, 1.3vh, 11px) 8px;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border: 1px solid var(--red);
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: clamp(0.72rem, 1.3vw, 0.86rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 3px 0 #450a0a;
+    }
+    .stop-bar-btn:active, .stop-bar-btn.active {
+      background: #991b1b;
+      transform: translateY(2px) scale(0.97);
+    }
+
+    /* SLIDER & PRESET */
+    .ctrl-box {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: clamp(6px, 1vh, 9px) 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctrl-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .ctrl-name { font-size: clamp(0.68rem, 1.15vw, 0.78rem); font-weight: 700; }
+    .ctrl-pin { font-size: 0.6rem; color: var(--text-dim); margin-left: 4px; }
+    .val-badge {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    input[type="range"].hud-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan) 0%, var(--cyan) var(--pct, 50%), #1e293b var(--pct, 50%), #1e293b 100%);
+      border: 1px solid var(--border-hi);
+      outline: none;
+      touch-action: none;
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--cyan);
+      cursor: pointer;
+    }
+
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .preset-btn {
+      background: var(--bg-ctrl);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 2px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
+
+    /* PANEL TENGAH: SVG & SERVO */
+    .servo-vis-row {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .svg-card {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .svg-cap { width: 100%; display: flex; justify-content: space-between; font-size: 0.58rem; font-weight: 800; color: var(--text-muted); }
+    .svg-cap strong { color: var(--cyan); }
+    .svg-card svg { width: 100%; height: 100%; max-height: 64px; max-width: 140px; }
+    .servo-controls { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+
+    /* FOOTER TICKER */
+    .hud-ticker {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 9px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+    .ticker-tag { padding: 1px 5px; border-radius: 4px; font-weight: 800; background: rgba(56, 189, 248, 0.14); color: var(--cyan); }
+    .ticker-tag.ok { background: var(--emerald-bg); color: var(--emerald); }
+    .ticker-tag.err { background: var(--red-bg); color: var(--red); }
+    #tickerMsg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+    /* ADAPTASI MOBILE LANDSCAPE RENDAH (HP) */
+    @media (max-height: 440px) {
+      .hud-shell { padding: 4px 6px; gap: 4px; }
+      .top-cluster { padding: 4px 6px; gap: 3px; }
+      .brand-tag, .ctrl-pin, .servo-vis-row { display: none; }
+      .tele-card { padding: 3px 5px; }
+      .tele-value { font-size: 0.78rem; }
+      .panel { padding: 6px; gap: 5px; }
+      .ctrl-box { padding: 4px 7px; gap: 4px; }
+      .hud-ticker { padding: 2px 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-shell">
+
+    <!-- ================= 1. HEADER & TELEMETRI ================= -->
+    <header class="top-cluster">
+      <div class="header-row">
+        <div class="header-left">
+          <div class="hud-brand">
+            <span>GARUDA CLOUD HUD</span>
+            <span class="brand-tag">TEAM 23</span>
+          </div>
+
+          <form class="team-form" id="connForm" autocomplete="off">
+            <div class="team-input-wrap">
+              <span class="team-prefix">missions/</span>
+              <input type="text" id="teamNode" value="team23" placeholder="team23">
+            </div>
+            <button type="submit" id="btnConnect" class="hud-btn btn-connect">Connect Server</button>
+          </form>
+        </div>
+
+        <div class="header-right">
+          <div id="connStatus" class="status-badge disconnected">
+            <span class="status-dot"></span>
+            <span id="connStatusText">SERVER OFFLINE</span>
+          </div>
+          <button type="button" id="btnWifiReset" class="hud-btn btn-wifi-reset">Ganti Hotspot ESP32</button>
+          <button type="button" id="btnFullscreen" class="hud-btn btn-fs">&#x26F6; Full</button>
+        </div>
+      </div>
+
+      <div class="telemetry-row">
+        <div class="tele-card">
+          <div class="tele-top">
+            <span class="tele-label">Waktu RTC</span>
+            <span class="tele-sub" id="rtcDate">----/--/--</span>
+          </div>
+          <div class="tele-value" id="rtcTime">--:--:--</div>
+        </div>
+
+        <div class="tele-card">
+          <div class="tele-top">
+            <span class="tele-label">Ambient</span>
+            <span class="tele-sub">MLX90614</span>
+          </div>
+          <div class="tele-value" id="tempAmb">--.-- &deg;C</div>
+        </div>
+
+        <div class="tele-card obj-card" id="objCard">
+          <div class="tele-top">
+            <span class="tele-label">Objek IR</span>
+            <span class="tele-sub" id="objLimitLabel">Auto &ge; 45&deg;C</span>
+          </div>
+          <div class="tele-value temp-obj" id="tempObj">--.-- &deg;C</div>
+        </div>
+
+        <div class="tele-card">
+          <div class="tele-top">
+            <span class="tele-label">MicroSD</span>
+            <span class="tele-sub" id="sdRowsLabel">0 baris</span>
+          </div>
+          <div class="sd-line">
+            <span class="sd-dot" id="sdDot"></span>
+            <span class="sd-text" id="sdStatus">Menunggu...</span>
+          </div>
+        </div>
+
+        <div class="tele-card fb-card" id="fbCard">
+          <div class="tele-top">
+            <span class="tele-label">Firebase (&ge;45&deg;C)</span>
+            <span class="tele-sub" id="fbStatusText">Standby</span>
+          </div>
+          <div class="fb-actions">
+            <button type="button" id="btnHotspotTrue" class="btn-fb-true">Hotspot (K)</button>
+            <button type="button" id="btnHotspotFalse" class="btn-fb-false">Reset (N)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= 2. KONTROL UTAMA: KIRI (BELOK) | TENGAH (SERVO) | KANAN (MAJU-MUNDUR) ================= -->
+    <main class="cockpit-grid">
+
+      <!-- PANEL SEBELAH KIRI: TOMBOL KIRI & KANAN + PWM -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">KIRI / KANAN</h2>
+          <span class="panel-chip" id="steerChip">LURUS</span>
+        </div>
+
+        <div class="steer-stage">
+          <button type="button" class="drive-btn" id="btnL" data-dir="L" data-group="steer">
+            <svg viewBox="0 0 24 24"><polygon points="4,12 19,3 19,21"/></svg>
+            <span>KIRI</span>
+          </button>
+          <button type="button" class="drive-btn" id="btnR" data-dir="R" data-group="steer">
+            <svg viewBox="0 0 24 24"><polygon points="20,12 5,3 5,21"/></svg>
+            <span>KANAN</span>
+          </button>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <div>
+              <span class="ctrl-name">Kecepatan PWM</span>
+              <span class="ctrl-pin">0-255</span>
+            </div>
+            <span class="val-badge" id="pwmVal">180</span>
+          </div>
+          <input type="range" class="hud-slider" id="pwmSlider" min="0" max="255" value="180">
+          <div class="preset-row">
+            <button type="button" class="preset-btn pwm-preset" data-pwm="100">100</button>
+            <button type="button" class="preset-btn pwm-preset active" data-pwm="180">180</button>
+            <button type="button" class="preset-btn pwm-preset" data-pwm="255">255</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL TENGAH: SERVO BRACKET & CAPIT + TOMBOL STOP -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">SERVO &amp; STOP</h2>
+          <span class="panel-chip" id="moveStateChip">STOP</span>
+        </div>
+
+        <button type="button" class="stop-bar-btn" id="btnStopCenter">STOP MOTOR (SPASI)</button>
+
+        <div class="servo-vis-row">
+          <div class="svg-card">
+            <div class="svg-cap">
+              <span>Bracket</span>
+              <strong id="svgBracketDeg">90&deg;</strong>
+            </div>
+            <svg viewBox="0 0 140 74">
+              <path d="M 38 68 A 42 42 0 0 0 38 6" fill="none" stroke="#25344d" stroke-width="1.8" stroke-dasharray="3 3"/>
+              <rect x="8" y="25" width="24" height="24" rx="4" fill="#1c2a42" stroke="#384e70" stroke-width="1.5"/>
+              <g id="bracketArmGroup" transform="rotate(0 32 37)">
+                <line x1="32" y1="37" x2="77" y2="37" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="77" cy="37" r="4.8" fill="#fb923c"/>
+              </g>
+              <circle cx="32" cy="37" r="6" fill="#090e1a" stroke="#38bdf8" stroke-width="2.2"/>
+            </svg>
+          </div>
+
+          <div class="svg-card">
+            <div class="svg-cap">
+              <span>Capit</span>
+              <strong id="svgGripperDeg">20&deg;</strong>
+            </div>
+            <svg viewBox="0 0 140 74">
+              <rect x="49" y="51" width="42" height="14" rx="4" fill="#1c2a42" stroke="#384e70" stroke-width="1.5"/>
+              <g id="jawLeft" transform="rotate(-38 58 51)">
+                <path d="M 58 51 L 41 31 L 64 13" fill="none" stroke="#38bdf8" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g id="jawRight" transform="rotate(38 82 51)">
+                <path d="M 82 51 L 99 31 L 76 13" fill="none" stroke="#38bdf8" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <circle id="gripTargetDot" cx="70" cy="18" r="3.5" fill="#4ade80"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="servo-controls">
+          <div class="ctrl-box">
+            <div class="ctrl-top">
+              <div>
+                <span class="ctrl-name">Bracket / Lengan</span>
+                <span class="ctrl-pin">GPIO 16</span>
+              </div>
+              <span class="val-badge" id="bracketVal">90&deg;</span>
+            </div>
+            <input type="range" class="hud-slider" id="bracketSlider" min="0" max="180" value="90">
+            <div class="preset-row">
+              <button type="button" class="preset-btn servo-preset" data-servo="1" data-angle="30">30&deg; Turun</button>
+              <button type="button" class="preset-btn servo-preset active" data-servo="1" data-angle="90">90&deg;</button>
+              <button type="button" class="preset-btn servo-preset" data-servo="1" data-angle="140">140&deg; Siaga</button>
+            </div>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-top">
+              <div>
+                <span class="ctrl-name">Capit / Gripper</span>
+                <span class="ctrl-pin">GPIO 17 (20&deg;-90&deg;)</span>
+              </div>
+              <span class="val-badge" id="gripperVal">20&deg;</span>
+            </div>
+            <input type="range" class="hud-slider" id="gripperSlider" min="20" max="90" value="20">
+            <div class="preset-row">
+              <button type="button" class="preset-btn servo-preset active" data-servo="2" data-angle="20">20&deg; Buka</button>
+              <button type="button" class="preset-btn servo-preset" data-servo="2" data-angle="55">55&deg; Sedang</button>
+              <button type="button" class="preset-btn servo-preset" data-servo="2" data-angle="90">90&deg; Capit</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL SEBELAH KANAN: TOMBOL MAJU & MUNDUR -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">MAJU / MUNDUR</h2>
+          <span class="panel-chip" id="throttleChip">DIAM</span>
+        </div>
+
+        <div class="throttle-stage">
+          <button type="button" class="drive-btn" id="btnF" data-dir="F" data-group="throttle">
+            <svg viewBox="0 0 24 24"><polygon points="12,4 21,19 3,19"/></svg>
+            <span>MAJU</span>
+          </button>
+          <button type="button" class="drive-btn" id="btnB" data-dir="B" data-group="throttle">
+            <svg viewBox="0 0 24 24"><polygon points="12,20 21,5 3,5"/></svg>
+            <span>MUNDUR</span>
+          </button>
+        </div>
+
+        <button type="button" class="stop-bar-btn" id="btnStopRight">STOP</button>
+      </section>
+
+    </main>
+
+    <!-- ================= 3. STATUS TICKER BAWAH ================= -->
+    <footer class="hud-ticker">
+      <span class="ticker-tag" id="tickerTag">CLOUD</span>
+      <span id="tickerMsg">Kiri: Belok Kiri/Kanan (A/D) | Kanan: Maju/Mundur (W/S) | Spasi: STOP.</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Firebase Pribadi (Kontrol & Telemetri)
+      const FB_ROOT = "https://garuda-hud-team23-default-rtdb.asia-southeast1.firebasedatabase.app/missions/";
+      // Firebase Dosen (Laporan Hotspot >= 45C)
+      const FB_DOSEN_ROOT = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/";
+
+      const state = {
+        connected: false,
+        teamUrl: '',
+        pollTimer: null,
+        keepAliveTimer: null,
+        dir: 'S',
+        activeSteer: null,
+        activeThrottle: null,
+        lastInputGroup: null,
+        pwm: 180,
+        arm: 90,
+        grip: 20,
+        seq: 1,
+        lastPushMs: 0
+      };
+
+      const DIR_LABELS = { F: 'MAJU', B: 'MUNDUR', L: 'KIRI', R: 'KANAN', S: 'STOP' };
+
+      const el = {
+        connForm: document.getElementById('connForm'),
+        teamNode: document.getElementById('teamNode'),
+        btnConnect: document.getElementById('btnConnect'),
+        btnWifiReset: document.getElementById('btnWifiReset'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        connStatus: document.getElementById('connStatus'),
+        connStatusText: document.getElementById('connStatusText'),
+        rtcTime: document.getElementById('rtcTime'),
+        rtcDate: document.getElementById('rtcDate'),
+        tempAmb: document.getElementById('tempAmb'),
+        objCard: document.getElementById('objCard'),
+        objLimitLabel: document.getElementById('objLimitLabel'),
+        tempObj: document.getElementById('tempObj'),
+        sdDot: document.getElementById('sdDot'),
+        sdStatus: document.getElementById('sdStatus'),
+        sdRowsLabel: document.getElementById('sdRowsLabel'),
+        fbCard: document.getElementById('fbCard'),
+        fbStatusText: document.getElementById('fbStatusText'),
+        btnHotspotTrue: document.getElementById('btnHotspotTrue'),
+        btnHotspotFalse: document.getElementById('btnHotspotFalse'),
+        steerChip: document.getElementById('steerChip'),
+        throttleChip: document.getElementById('throttleChip'),
+        moveStateChip: document.getElementById('moveStateChip'),
+        pwmSlider: document.getElementById('pwmSlider'),
+        pwmVal: document.getElementById('pwmVal'),
+        bracketSlider: document.getElementById('bracketSlider'),
+        bracketVal: document.getElementById('bracketVal'),
+        svgBracketDeg: document.getElementById('svgBracketDeg'),
+        bracketArmGroup: document.getElementById('bracketArmGroup'),
+        gripperSlider: document.getElementById('gripperSlider'),
+        gripperVal: document.getElementById('gripperVal'),
+        svgGripperDeg: document.getElementById('svgGripperDeg'),
+        jawLeft: document.getElementById('jawLeft'),
+        jawRight: document.getElementById('jawRight'),
+        gripTargetDot: document.getElementById('gripTargetDot'),
+        tickerTag: document.getElementById('tickerTag'),
+        tickerMsg: document.getElementById('tickerMsg')
+      };
+
+      function setTicker(tag, msg, level) {
+        el.tickerTag.textContent = tag;
+        el.tickerTag.className = 'ticker-tag' + (level ? ' ' + level : '');
+        el.tickerMsg.textContent = msg;
+      }
+
+      el.btnFullscreen.addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen().catch(() => {});
+      });
+
+      function updateSliderFill(slider) {
+        const min = Number(slider.min || 0);
+        const max = Number(slider.max || 100);
+        const val = Number(slider.value || 0);
+        const pct = ((val - min) / (max - min)) * 100;
+        slider.style.setProperty('--pct', pct + '%');
+      }
+
+      function updateServoVisuals() {
+        const armDeg = Number(state.arm);
+        const gripDeg = Number(state.grip);
+        el.svgBracketDeg.innerHTML = armDeg + '&deg;';
+        el.svgGripperDeg.innerHTML = gripDeg + '&deg;';
+
+        const armRot = 90 - armDeg;
+        el.bracketArmGroup.setAttribute('transform', 'rotate(' + armRot + ' 32 37)');
+
+        const jawRot = 38 - ((gripDeg - 20) / 70) * 32;
+        el.jawLeft.setAttribute('transform', 'rotate(' + (-jawRot) + ' 58 51)');
+        el.jawRight.setAttribute('transform', 'rotate(' + jawRot + ' 82 51)');
+        el.gripTargetDot.setAttribute('fill', gripDeg >= 70 ? '#fb923c' : '#4ade80');
+      }
+
+      async function pushControlToFirebase(extraFields) {
+        if (!state.connected || !state.teamUrl) return;
+        state.seq += 1;
+        const payload = Object.assign({
+          dir: state.dir,
+          pwm: state.pwm,
+          arm: state.arm,
+          grip: state.grip,
+          seq: state.seq
+        }, extraFields || {});
+
+        try {
+          await fetch(state.teamUrl + '/control.json', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          setTicker('TX SERVER', 'Dir: ' + payload.dir + ' | PWM: ' + payload.pwm + ' | Bracket: ' + payload.arm + ' | Capit: ' + payload.grip, 'ok');
+        } catch (err) {
+          setTicker('ERR', 'Gagal mengirim perintah ke Firebase.', 'err');
+        }
+      }
+
+      async function pushHotspotToFirebase(val) {
+        if (!state.connected || !state.teamUrl) return;
+        const team = el.teamNode.value.trim() || 'team23';
+        const dosenUrl = FB_DOSEN_ROOT + team + '.json';
+        try {
+          await Promise.all([
+            fetch(state.teamUrl + '.json', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ hotspot: Boolean(val) })
+            }),
+            fetch(dosenUrl, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ hotspot: Boolean(val) })
+            })
+          ]);
+          el.btnHotspotTrue.classList.toggle('active', Boolean(val));
+          el.fbCard.classList.toggle('fb-sent', Boolean(val));
+          el.fbStatusText.textContent = val ? 'TERKIRIM (DOSEN & HUD)' : 'OK: FALSE';
+          setTicker('FIREBASE', 'Status hotspot=' + val + ' terkirim ke server pribadi & server dosen.', 'ok');
+        } catch (err) {
+          setTicker('ERR', 'Gagal update hotspot Firebase.', 'err');
+        }
+      }
+
+      async function pollFirebase() {
+        if (!state.connected || !state.teamUrl) return;
+        try {
+          const res = await fetch(state.teamUrl + '.json');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data) return;
+
+          if (data.telemetry) {
+            const t = data.telemetry;
+            el.rtcTime.textContent = t.time || '--:--:--';
+            el.rtcDate.textContent = t.date || '----/--/--';
+
+            const amb = Number(t.amb);
+            const obj = Number(t.obj);
+            el.tempAmb.innerHTML = Number.isFinite(amb) ? amb.toFixed(2) + ' &deg;C' : '--.-- &deg;C';
+            el.tempObj.innerHTML = Number.isFinite(obj) ? obj.toFixed(2) + ' &deg;C' : '--.-- &deg;C';
+
+            const isHot = Number.isFinite(obj) && obj >= 45.0;
+            el.objCard.classList.toggle('hot-alert', isHot);
+            el.objLimitLabel.textContent = isHot ? 'HOTSPOT!' : 'Auto >= 45C';
+
+            if (t.sd === true) {
+              el.sdDot.className = 'sd-dot ok';
+              el.sdStatus.className = 'sd-text ok';
+              el.sdStatus.textContent = t.file || '/data_robot.csv';
+              el.sdRowsLabel.textContent = (t.rows || 0) + ' baris';
+            } else {
+              el.sdDot.className = 'sd-dot err';
+              el.sdStatus.className = 'sd-text err';
+              el.sdStatus.textContent = 'SD Error';
+            }
+          }
+
+          if (typeof data.hotspot !== 'undefined') {
+            const active = Boolean(data.hotspot);
+            el.btnHotspotTrue.classList.toggle('active', active);
+            el.fbCard.classList.toggle('fb-sent', active);
+            el.fbStatusText.textContent = active ? 'TERKIRIM: TRUE' : 'Standby (FALSE)';
+          }
+        } catch (err) {
+          setTicker('WARN', 'Menunggu sinkronisasi server Firebase...', 'err');
+        }
+      }
+
+      function setConnectedUI(isConnected) {
+        state.connected = isConnected;
+        el.connStatus.className = 'status-badge ' + (isConnected ? 'connected' : 'disconnected');
+        el.connStatusText.textContent = isConnected ? 'FIREBASE ONLINE' : 'SERVER OFFLINE';
+        el.btnConnect.textContent = isConnected ? 'Disconnect' : 'Connect Server';
+        el.btnConnect.classList.toggle('disconnect', isConnected);
+        el.teamNode.disabled = isConnected;
+      }
+
+      function computeEffectiveDir() {
+        if (state.lastInputGroup === 'steer' && state.activeSteer) return state.activeSteer;
+        if (state.lastInputGroup === 'throttle' && state.activeThrottle) return state.activeThrottle;
+        if (state.activeSteer) return state.activeSteer;
+        if (state.activeThrottle) return state.activeThrottle;
+        return 'S';
+      }
+
+      function syncDriveState(forceSend) {
+        const nextDir = computeEffectiveDir();
+        const changed = (nextDir !== state.dir);
+        state.dir = nextDir;
+
+        document.querySelectorAll('.drive-btn').forEach(btn => {
+          const d = btn.dataset.dir;
+          const active = (d === state.activeSteer || d === state.activeThrottle);
+          btn.classList.toggle('active', active);
+        });
+
+        el.steerChip.textContent = state.activeSteer ? DIR_LABELS[state.activeSteer] : 'LURUS';
+        el.steerChip.classList.toggle('dir-moving', Boolean(state.activeSteer));
+
+        el.throttleChip.textContent = state.activeThrottle ? DIR_LABELS[state.activeThrottle] : 'DIAM';
+        el.throttleChip.classList.toggle('dir-moving', Boolean(state.activeThrottle));
+
+        el.moveStateChip.textContent = DIR_LABELS[state.dir];
+        el.moveStateChip.classList.toggle('dir-moving', state.dir !== 'S');
+
+        if (changed || forceSend) {
+          pushControlToFirebase();
+        }
+      }
+
+      function emergencyStop() {
+        state.activeSteer = null;
+        state.activeThrottle = null;
+        state.lastInputGroup = null;
+        syncDriveState(true);
+      }
+
+      // Koneksi ke Firebase
+      el.connForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (state.connected) {
+          clearInterval(state.pollTimer);
+          clearInterval(state.keepAliveTimer);
+          setConnectedUI(false);
+          setTicker('OFFLINE', 'Koneksi server diputus.', '');
+          return;
+        }
+
+        const team = el.teamNode.value.trim();
+        if (!team) return;
+        state.teamUrl = FB_ROOT + team;
+
+        setTicker('CONNECT', 'Menghubungkan ke ' + state.teamUrl + '...', '');
+        try {
+          const res = await fetch(state.teamUrl + '/control.json', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dir: 'S', pwm: state.pwm, arm: state.arm, grip: state.grip, wifi_reset: false })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          setConnectedUI(true);
+          setTicker('ONLINE', 'Terhubung ke Firebase missions/' + team, 'ok');
+          pollFirebase();
+          state.pollTimer = setInterval(pollFirebase, 800);
+          state.keepAliveTimer = setInterval(() => {
+            if (state.dir !== 'S') pushControlToFirebase();
+          }, 3500);
+        } catch (err) {
+          setConnectedUI(false);
+          setTicker('ERR', 'Gagal terhubung ke Firebase (' + err.message + '). Cek Rules Firebase!', 'err');
+        }
+      });
+
+      // Reset WiFiManager ESP32 jarak jauh
+      el.btnWifiReset.addEventListener('click', () => {
+        if (!state.connected) {
+          setTicker('WARN', 'Klik Connect Server terlebih dahulu.', 'err');
+          return;
+        }
+        if (confirm('Kirim perintah reset WiFi ESP32? Robot akan membuka kembali AP ROBOT-GARUDA-WIFI.')) {
+          pushControlToFirebase({ dir: 'S', wifi_reset: true });
+        }
+      });
+
+      // Tombol Hotspot manual
+      el.btnHotspotTrue.addEventListener('click', () => pushHotspotToFirebase(true));
+      el.btnHotspotFalse.addEventListener('click', () => pushHotspotToFirebase(false));
+
+      // Event tombol arah (Touch & Mouse)
+      document.querySelectorAll('.drive-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const group = btn.dataset.group;
+
+        const press = (ev) => {
+          ev.preventDefault();
+          if (group === 'steer') state.activeSteer = dir;
+          else state.activeThrottle = dir;
+          state.lastInputGroup = group;
+          syncDriveState(false);
+        };
+
+        const release = (ev) => {
+          ev.preventDefault();
+          if (group === 'steer' && state.activeSteer === dir) state.activeSteer = null;
+          if (group === 'throttle' && state.activeThrottle === dir) state.activeThrottle = null;
+          syncDriveState(false);
+        };
+
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+      });
+
+      document.getElementById('btnStopCenter').addEventListener('click', emergencyStop);
+      document.getElementById('btnStopRight').addEventListener('click', emergencyStop);
+
+      // Slider PWM
+      let pwmTimer = null;
+      el.pwmSlider.addEventListener('input', () => {
+        state.pwm = Number(el.pwmSlider.value);
+        el.pwmVal.textContent = state.pwm;
+        updateSliderFill(el.pwmSlider);
+        document.querySelectorAll('.pwm-preset').forEach(b => b.classList.toggle('active', Number(b.dataset.pwm) === state.pwm));
+        clearTimeout(pwmTimer);
+        pwmTimer = setTimeout(() => pushControlToFirebase(), 120);
+      });
+
+      document.querySelectorAll('.pwm-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pwm = Number(btn.dataset.pwm);
+          el.pwmSlider.value = state.pwm;
+          el.pwmVal.textContent = state.pwm;
+          updateSliderFill(el.pwmSlider);
+          document.querySelectorAll('.pwm-preset').forEach(b => b.classList.toggle('active', b === btn));
+          pushControlToFirebase();
+        });
+      });
+
+      // Slider Servo Bracket (Lengan) & Capit
+      let servoTimer = null;
+      el.bracketSlider.addEventListener('input', () => {
+        state.arm = Number(el.bracketSlider.value);
+        el.bracketVal.innerHTML = state.arm + '&deg;';
+        updateSliderFill(el.bracketSlider);
+        updateServoVisuals();
+        clearTimeout(servoTimer);
+        servoTimer = setTimeout(() => pushControlToFirebase(), 120);
+      });
+
+      el.gripperSlider.addEventListener('input', () => {
+        state.grip = Number(el.gripperSlider.value);
+        el.gripperVal.innerHTML = state.grip + '&deg;';
+        updateSliderFill(el.gripperSlider);
+        updateServoVisuals();
+        clearTimeout(servoTimer);
+        servoTimer = setTimeout(() => pushControlToFirebase(), 120);
+      });
+
+      document.querySelectorAll('.servo-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const srv = btn.dataset.servo;
+          const ang = Number(btn.dataset.angle);
+          if (srv === '1') {
+            state.arm = ang;
+            el.bracketSlider.value = ang;
+            el.bracketVal.innerHTML = ang + '&deg;';
+            updateSliderFill(el.bracketSlider);
+          } else {
+            state.grip = ang;
+            el.gripperSlider.value = ang;
+            el.gripperVal.innerHTML = ang + '&deg;';
+            updateSliderFill(el.gripperSlider);
+          }
+          document.querySelectorAll('.servo-preset[data-servo="' + srv + '"]').forEach(b => b.classList.toggle('active', b === btn));
+          updateServoVisuals();
+          pushControlToFirebase();
+        });
+      });
+
+      // Kontrol Keyboard Laptop (W/A/S/D, Panah, Spasi)
+      const keyMap = {
+        KeyW: { dir: 'F', group: 'throttle' }, ArrowUp: { dir: 'F', group: 'throttle' },
+        KeyS: { dir: 'B', group: 'throttle' }, ArrowDown: { dir: 'B', group: 'throttle' },
+        KeyA: { dir: 'L', group: 'steer' },    ArrowLeft: { dir: 'L', group: 'steer' },
+        KeyD: { dir: 'R', group: 'steer' },    ArrowRight: { dir: 'R', group: 'steer' }
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === el.teamNode) return;
+        if (e.code === 'Space') { e.preventDefault(); emergencyStop(); return; }
+        const m = keyMap[e.code];
+        if (m && !e.repeat) {
+          e.preventDefault();
+          if (m.group === 'steer') state.activeSteer = m.dir;
+          else state.activeThrottle = m.dir;
+          state.lastInputGroup = m.group;
+          syncDriveState(false);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const m = keyMap[e.code];
+        if (m) {
+          if (m.group === 'steer' && state.activeSteer === m.dir) state.activeSteer = null;
+          if (m.group === 'throttle' && state.activeThrottle === m.dir) state.activeThrottle = null;
+          syncDriveState(false);
+        }
+      });
+
+      // Inisialisasi tampilan awal slider & SVG
+      updateSliderFill(el.pwmSlider);
+      updateSliderFill(el.bracketSlider);
+      updateSliderFill(el.gripperSlider);
+      updateServoVisuals();
+    })();
+  </script>
+</body>
+</html>
